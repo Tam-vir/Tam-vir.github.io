@@ -16,6 +16,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="style.css" />
+    <link rel="icon" type="image/svg+xml" href="favicon.ico" />
     <script src="script.js" defer></script>
   </head>
   <body>
@@ -105,9 +106,14 @@
         <div class="hero-index" aria-hidden="true"><span>01</span><span class="index-line"></span><span>04</span></div>
       </section>
 
-      <div class="ticker" aria-label="Areas of interest">
+      <div class="ticker" aria-hidden="true">
         <div class="ticker-track">
-          <span>COMPUTER ARCHITECTURE</span><i>✳</i><span>OPERATING SYSTEMS</span><i>✳</i><span>DIGITAL LOGIC</span><i>✳</i><span>EMULATION</span><i>✳</i><span>COMPUTER ARCHITECTURE</span><i>✳</i><span>OPERATING SYSTEMS</span><i>✳</i><span>DIGITAL LOGIC</span><i>✳</i><span>EMULATION</span><i>✳</i>
+          <div class="ticker-group">
+            <span>COMPUTER ARCHITECTURE</span><i>✳</i><span>OPERATING SYSTEMS</span><i>✳</i><span>DIGITAL LOGIC</span><i>✳</i><span>EMULATION</span><i>✳</i>
+          </div>
+          <div class="ticker-group">
+            <span>COMPUTER ARCHITECTURE</span><i>✳</i><span>OPERATING SYSTEMS</span><i>✳</i><span>DIGITAL LOGIC</span><i>✳</i><span>EMULATION</span><i>✳</i>
+          </div>
         </div>
       </div>
 
@@ -264,7 +270,15 @@
         <div class="emulator-layout reveal">
           <div class="emulator-editor-panel">
             <div class="emulator-panel-bar">
-              <div class="editor-file"><span class="editor-file-dot"></span><span>count.asm</span><span class="editor-file-type">ASSEMBLY</span></div>
+              <div class="editor-file">
+                <span class="editor-file-dot" aria-hidden="true"></span>
+                <div class="cpu-program-tabs" role="group" aria-label="Example CPU programs">
+                  <button class="cpu-program-tab is-active" type="button" data-program="count" aria-pressed="true">count.asm</button>
+                  <button class="cpu-program-tab" type="button" data-program="orbit" aria-pressed="false">orbit.asm</button>
+                  <button class="cpu-program-tab" type="button" data-program="scanner" aria-pressed="false">scanner.asm</button>
+                </div>
+                <span class="editor-file-type">ASSEMBLY</span>
+              </div>
               <div class="emulator-controls">
                 <button class="emulator-control reset-control" type="button" id="cpu-reset" aria-label="Reset CPU">↺</button>
                 <button class="emulator-control run-control" type="button" id="cpu-run"><span aria-hidden="true">▶</span> Run</button>
@@ -337,10 +351,12 @@ jump loop</textarea>
                 <h3>Math and logic</h3>
                 <div class="instruction-code-list">
                   <code>add / sub / and / or / xor rd, rs, rt</code>
+                  <code>shli / shri / roli / rori rd, rs, imm</code>
                   <code>not rd, rs</code>
                   <code>addi rd, rs, imm</code>
                   <code>ldi rd, imm</code>
                 </div>
+                <p class="instruction-range">imm is 0–7; shifts are logical and rotations wrap within 8 bits.</p>
               </article>
               <article class="instruction-help-card">
                 <span class="instruction-help-kicker">03 / CONTROL FLOW</span>

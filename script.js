@@ -98,6 +98,10 @@ const instructionArities = new Map([
   ["AND", 3],
   ["OR", 3],
   ["XOR", 3],
+  ["SHLI", 3],
+  ["SHRI", 3],
+  ["ROLI", 3],
+  ["RORI", 3],
   ["NOT", 2],
   ["ADDI", 3],
   ["LDI", 2],
@@ -107,6 +111,30 @@ const instructionArities = new Map([
   ["BGE", 3],
   ["BLT", 3],
 ]);
+const cpuPrograms = new Map([
+  ["count", cpuEditor.value],
+  ["orbit", `; one led circles the output bus.
+ldi r4, 0b00000001
+
+loop:
+roli r4, r4, 1
+jump loop`],
+  ["scanner", `; two leds sweep back and forth across the output.
+ldi r4, 0b00000011
+ldi r5, 0b11000000
+ldi r6, 0b00000011
+
+left:
+shli r4, r4, 1
+beq r4, r5, right
+jump left
+
+right:
+shri r4, r4, 1
+beq r4, r6, left
+jump right`],
+]);
+const cpuProgramButtons = [...document.querySelectorAll(".cpu-program-tab")];
 const branchInstructions = new Set(["BEQ", "BNE", "BGE", "BLT"]);
 let cpuProgram = [];
 let compiledSource = null;
@@ -121,7 +149,7 @@ function escapeHtml(text) {
 function highlightCpuSource(source) {
   const opcodes = [...instructionArities.keys()].map((opcode) => opcode.toLowerCase()).join("|");
   const tokenPattern = new RegExp(
-    String.raw`(;[^\n]*|//[^\n]*|^[\t ]*[a-z_][a-z0-9_]*:|\b(?:${opcodes})\b|\br[0-7]\b|\b(?:0x[0-9a-f]+|[0-9]+)\b|\b[a-z_][a-z0-9_]*\b)`,
+    String.raw`(;[^\n]*|//[^\n]*|^[\t ]*[a-z_][a-z0-9_]*:|\b(?:${opcodes})\b|\br[0-7]\b|\b(?:0b[01]+|0x[0-9a-f]+|[0-9]+)\b|\b[a-z_][a-z0-9_]*\b)`,
     "gim",
   );
   let html = "";
@@ -134,7 +162,7 @@ function highlightCpuSource(source) {
     else if (token.trim().endsWith(":")) tokenClass = "syntax-label";
     else if (instructionArities.has(token.toUpperCase())) tokenClass = "syntax-opcode";
     else if (/^r[0-7]$/i.test(token)) tokenClass = "syntax-register";
-    else if (/^(?:0x[0-9a-f]+|[0-9]+)$/i.test(token)) tokenClass = "syntax-number";
+    else if (/^(?:0b[01]+|0x[0-9a-f]+|[0-9]+)$/i.test(token)) tokenClass = "syntax-number";
 
     html += escapeHtml(source.slice(previousIndex, match.index));
     html += `<span class="${tokenClass}">${escapeHtml(token)}</span>`;
@@ -211,6 +239,8 @@ function assembleCpu(source) {
     let args;
     if (["ADD", "SUB", "AND", "OR", "XOR"].includes(operation) || operation === "NOT") {
       args = operands.map(parseRegister);
+    } else if (["SHLI", "SHRI", "ROLI", "RORI"].includes(operation)) {
+      args = [parseRegister(operands[0]), parseRegister(operands[1]), parseImmediate(operands[2], 0, 7)];
     } else if (operation === "ADDI") {
       args = [parseRegister(operands[0]), parseRegister(operands[1]), parseImmediate(operands[2], -128, 127)];
     } else if (operation === "LDI") {
@@ -312,6 +342,26 @@ function executeCpuInstruction() {
     case "XOR":
       cpuRegisters[first] = cpuRegisters[second] ^ cpuRegisters[third];
       break;
+    case "SHLI": {
+      const value = cpuRegisters[second];
+      cpuRegisters[first] = (value << third) & 0xff;
+      break;
+    }
+    case "SHRI": {
+      const value = cpuRegisters[second];
+      cpuRegisters[first] = value >>> third;
+      break;
+    }
+    case "ROLI": {
+      const value = cpuRegisters[second];
+      cpuRegisters[first] = ((value << third) | (value >>> (8 - third))) & 0xff;
+      break;
+    }
+    case "RORI": {
+      const value = cpuRegisters[second];
+      cpuRegisters[first] = ((value >>> third) | (value << (8 - third))) & 0xff;
+      break;
+    }
     case "NOT":
       cpuRegisters[first] = ~cpuRegisters[second];
       break;
@@ -381,5 +431,21 @@ cpuEditor.addEventListener("input", () => {
 });
 
 cpuEditor.addEventListener("scroll", syncHighlightScroll);
+cpuProgramButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    const source = cpuPrograms.get(button.dataset.program);
+    if (source === undefined) throw new Error(`Unknown CPU sample "${button.dataset.program}".`);
+
+    pauseCpu();
+    cpuEditor.value = source;
+    updateSyntaxHighlight();
+    loadCpuProgram();
+    cpuProgramButtons.forEach((programButton) => {
+      const selected = programButton === button;
+      programButton.classList.toggle("is-active", selected);
+      programButton.setAttribute("aria-pressed", String(selected));
+    });
+  });
+});
 updateSyntaxHighlight();
 loadCpuProgram();
